@@ -1,0 +1,290 @@
+import React from 'react';
+import {
+  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ComposedChart, Area, ReferenceLine, Cell, LabelList, ReferenceDot
+} from 'recharts';
+import { TrendingUp, TrendingDown, Wallet, ShieldCheck, Activity, Info } from 'lucide-react';
+
+// Gögn úr Sviðsmynd A v1
+const financialData = [
+  { year: '2026', ebitda: 165116, debt: 390000, headroom: -7641, cash: 52359, fccr: 1.51, capex: 84023, debtToEbitda: 2.4, repayments: 50000, interest: 36869 },
+  { year: '2027', ebitda: 188580, debt: 340000, headroom: -8348, cash: 45844, fccr: 1.41, capex: 92425, debtToEbitda: 1.8, repayments: 60000, interest: 31450 },
+  { year: '2028', ebitda: 207437, debt: 280000, headroom: -1885, cash: 46778, fccr: 1.44, capex: 87351, debtToEbitda: 1.3, repayments: 80000, interest: 22398 },
+  { year: '2029', ebitda: 217845, debt: 200000, headroom: -39712, cash: 9724, fccr: 0.81, capex: 71344, debtToEbitda: 0.9, repayments: 150000, interest: 11581 },
+  { year: '2030', ebitda: 228777, debt: 50000, headroom: 75732, cash: 87078, fccr: 4.12, capex: 74912, debtToEbitda: 0.2, repayments: 50000, interest: 2231 },
+];
+
+// Hjálparföll fyrir snið
+const formatCurrency = (val) => {
+  if (val === null || val === undefined) return '';
+  return new Intl.NumberFormat('is-IS', { style: 'decimal', maximumFractionDigits: 1 }).format(val / 1000) + ' m.kr.';
+};
+
+const formatNumber = (val) => {
+  return new Intl.NumberFormat('is-IS', { style: 'decimal', maximumFractionDigits: 0 }).format(Math.round(val / 1000));
+};
+
+export default function App() {
+  // Reikna meðaltal FCCR fyrir fyrstu 3 árin (mikilvægasti glugginn fyrir bankann fyrir endurfjármögnun)
+  const fyrstu3Arin = financialData.slice(0, 3);
+  const avgFCCR = fyrstu3Arin.reduce((acc, curr) => acc + curr.fccr, 0) / 3;
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-900 pb-20 overflow-x-hidden">
+      
+      {/* Dark Header Section (White text) */}
+      <div className="bg-blue-950 p-8 md:p-12 mb-8 shadow-2xl rounded-b-[40px]">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <h1 className="text-4xl font-black text-white tracking-tight italic">Project Rjúpan - Fjármögnun kaupa</h1>
+            <p className="text-blue-200 font-bold mt-2 text-xl uppercase tracking-[0.3em]">Arion Banki</p>
+          </div>
+          
+          <div className="text-3xl font-black tracking-tighter">
+            <span className="text-white">XAX</span>
+            <span className="text-slate-400 ml-1">ADVISORS</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 md:px-8">
+        {/* Top KPIs - Endurhannað fyrir fókus lánanefndar */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          <MetricCard 
+            title="Upphafleg Skuldsetning" 
+            value="2,4x" 
+            subtitle="Fer niður í 1,5x innan 2ja ára"
+            icon={<Activity className="text-rose-400" />}
+          />
+          <MetricCard 
+            title="Greiðsluþekja (FCCR)" 
+            value={`${avgFCCR.toFixed(2)}x`} 
+            subtitle="Meðaltal fyrstu 3 ára (Viðmið >1,25x)"
+            icon={<ShieldCheck className="text-emerald-400" />}
+          />
+          <MetricCard 
+            title="Handbært fé til niðurgreiðslu skulda" 
+            value="> 500 m.kr." 
+            subtitle="Áætlað samanlagt árin 2026-2030"
+            icon={<Wallet className="text-blue-300" />}
+          />
+          <MetricCard 
+            title="Hröð Skuldalækkun" 
+            value="-87%" 
+            subtitle="Skuldir fara úr 390m í 50m ('26-'30)"
+            icon={<TrendingDown className="text-emerald-400" />}
+          />
+        </div>
+
+        {/* Charts Section */}
+        <div className="grid grid-cols-1 gap-12 mb-12">
+            
+          {/* Chart 1: Debt vs EBITDA */}
+          <div className="bg-white p-8 rounded-2xl shadow-md border border-slate-200">
+            <h3 className="text-xl font-black text-slate-900 mb-6 uppercase tracking-tight border-l-4 border-blue-900 pl-4">Skuldalækkun (Skuldir vs EBITDA)</h3>
+            <div className="h-80 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={financialData} margin={{ top: 30, right: 30, bottom: 20, left: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" />
+                    <XAxis dataKey="year" tick={{fill: '#1e293b', fontWeight: 'bold'}} tickLine={false} axisLine={false} />
+                    <YAxis yAxisId="left" tickFormatter={(val) => `${val / 1000}m`} tick={{fill: '#1e293b'}} axisLine={false} tickLine={false} />
+                    <YAxis yAxisId="right" orientation="right" tickFormatter={(val) => `${val}x`} tick={{fill: '#1e293b'}} axisLine={false} tickLine={false} domain={[0, 3]} />
+                    <Tooltip 
+                      formatter={(value, name) => {
+                        if (name === 'Vaxtaberandi skuldir / EBITDA') return [`${value}x`, name];
+                        return [formatCurrency(value), name];
+                      }} 
+                      contentStyle={{borderRadius: '12px', border: '1px solid #cbd5e1', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)'}} 
+                    />
+                    <Legend wrapperStyle={{paddingTop: '20px'}} />
+                    <Bar yAxisId="left" dataKey="debt" name="Heildarskuldir" fill="#1e3a8a" radius={[6, 6, 0, 0]} barSize={45} />
+                    <Line yAxisId="left" type="monotone" dataKey="ebitda" name="EBITDA" stroke="#047857" strokeWidth={4} dot={{r: 5, fill: '#047857'}} />
+                    <Line yAxisId="right" type="monotone" dataKey="debtToEbitda" name="Vaxtaberandi skuldir / EBITDA" stroke="#be123c" strokeWidth={4} dot={{r: 5, fill: '#be123c'}} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Chart 2: Liquidity & FCCR */}
+          <div className="bg-white p-8 rounded-2xl shadow-md border border-slate-200">
+            <div className="mb-6 border-l-4 border-amber-500 pl-4">
+              <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Greining á lausafjárstöðu og FCCR</h3>
+              <p className="text-slate-600 mt-2 max-w-3xl font-medium">
+                Sjóðstaðan sýnir tiltækt reiðufé. Dökkrauður litur vísar til lausafjárþurrðar árið 2029 þegar FCCR hrynur.
+              </p>
+            </div>
+            <div className="h-96 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={financialData} margin={{ top: 30, right: 30, bottom: 20, left: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" />
+                  <XAxis dataKey="year" tick={{fill: '#1e293b', fontWeight: 'bold'}} tickLine={false} axisLine={false} />
+                  
+                  <YAxis yAxisId="left" tickFormatter={(val) => `${val / 1000}m`} tick={{fill: '#1e293b'}} axisLine={false} tickLine={false} />
+                  <YAxis yAxisId="right" orientation="right" tickFormatter={(val) => `${val}x`} tick={{fill: '#1e293b'}} axisLine={false} tickLine={false} domain={[0, 5]} />
+                  
+                  <Tooltip 
+                    formatter={(value, name) => {
+                      if (name === 'Þekjuhlutfall (m. sjóð)') return [`${value}x`, name];
+                      return [formatCurrency(value), name];
+                    }}
+                    contentStyle={{borderRadius: '12px', border: '1px solid #cbd5e1'}}
+                    cursor={{fill: '#f1f5f9'}}
+                  />
+                  <Legend wrapperStyle={{paddingTop: '20px'}} />
+                  
+                  <Bar 
+                    yAxisId="left"
+                    dataKey="cash" 
+                    name="Hrein sjóðstaða (Sjóður)" 
+                    radius={[6, 6, 0, 0]}
+                    barSize={60}
+                  >
+                    {
+                      financialData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.cash < 15000 ? '#991b1b' : '#1e3a8a'} />
+                      ))
+                    }
+                  </Bar>
+
+                  <ReferenceLine y={0} yAxisId="left" stroke="#0f172a" strokeWidth={2} />
+                  
+                  <ReferenceLine 
+                    y={1.25} 
+                    yAxisId="right" 
+                    stroke="#991b1b" 
+                    strokeDasharray="5 5" 
+                    strokeWidth={3} 
+                    label={{ 
+                      position: 'insideTopLeft', 
+                      value: 'Viðmið (1.25x)', 
+                      fill: '#7f1d1d', 
+                      fontSize: 14, 
+                      fontWeight: '900', 
+                      offset: 10,
+                      stroke: '#ffffff',
+                      strokeWidth: 5,
+                      style: { paintOrder: 'stroke fill' }
+                    }} 
+                  />
+
+                  {/* Athugasemd 2029 */}
+                  <ReferenceLine 
+                    x="2029" 
+                    yAxisId="right" 
+                    stroke="#1e1b4b" 
+                    strokeDasharray="4 4" 
+                    strokeWidth={2}
+                    label={{ 
+                      position: 'insideTopRight', 
+                      value: 'Ath: Skuldir / EBITDA < 1', 
+                      fill: '#1e1b4b', 
+                      fontSize: 13, 
+                      fontWeight: '900', 
+                      dx: 10, 
+                      dy: 80, 
+                      stroke: '#ffffff',
+                      strokeWidth: 5,
+                      style: { paintOrder: 'stroke fill' }
+                    }} 
+                  />
+                  
+                  <Line 
+                    yAxisId="right"
+                    type="monotone" 
+                    dataKey="fccr" 
+                    name="Þekjuhlutfall (m. sjóð)" 
+                    stroke="#b45309" 
+                    strokeWidth={5} 
+                    dot={{r: 7, fill: '#b45309', stroke: '#fff', strokeWidth: 3}} 
+                  >
+                    <LabelList 
+                      dataKey="fccr" 
+                      position="top" 
+                      formatter={(value) => `${value}x`} 
+                      fill="#0f172a" 
+                      fontSize={16} 
+                      fontWeight={900} 
+                      stroke="#ffffff"
+                      strokeWidth={5}
+                      style={{ paintOrder: 'stroke fill' }}
+                      offset={15}
+                    />
+                  </Line>
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Tafla með lykiltölum */}
+        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+          <div className="p-8 border-b border-slate-200 bg-slate-50">
+            <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Lykiltölur 2026 - 2030 (m.kr.)</h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-center">
+              <thead className="bg-blue-950 text-white">
+                <tr>
+                  <th className="px-6 py-5 text-sm font-black uppercase tracking-widest text-center">Ár</th>
+                  <th className="px-6 py-5 text-sm font-black uppercase tracking-widest text-center">EBITDA</th>
+                  <th className="px-6 py-5 text-sm font-black uppercase tracking-widest text-center">CAPEX</th>
+                  <th className="px-6 py-5 text-sm font-black uppercase tracking-widest text-center">Afborganir</th>
+                  <th className="px-6 py-5 text-sm font-black uppercase tracking-widest text-center text-blue-300">FCCR</th>
+                  <th className="px-6 py-5 text-sm font-black uppercase tracking-widest text-center text-rose-300">Skuldir / EBITDA</th>
+                  <th className="px-6 py-5 text-sm font-black uppercase tracking-widest text-center">Sjóður</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {financialData.map((row) => (
+                  <tr key={row.year} className="hover:bg-blue-50/50 transition-colors">
+                    <td className="px-6 py-5 whitespace-nowrap text-base font-black text-slate-900">{row.year}</td>
+                    <td className="px-6 py-5 whitespace-nowrap text-base font-bold text-slate-700">{formatNumber(row.ebitda)}</td>
+                    <td className="px-6 py-5 whitespace-nowrap text-base font-medium text-slate-500 italic">{formatNumber(row.capex)}</td>
+                    <td className="px-6 py-5 whitespace-nowrap text-base font-bold text-slate-700">{formatNumber(row.repayments)}</td>
+                    <td className={`px-6 py-5 whitespace-nowrap text-base font-black ${row.fccr < 1.25 ? 'text-rose-700 bg-rose-50' : 'text-blue-900'}`}>{row.fccr.toFixed(2)}x</td>
+                    <td className="px-6 py-5 whitespace-nowrap text-base font-black text-slate-900">{row.debtToEbitda.toFixed(1)}x</td>
+                    <td className={`px-6 py-5 whitespace-nowrap text-base font-bold ${row.cash < 15000 ? 'text-rose-700 font-black' : 'text-slate-700'}`}>{formatNumber(row.cash)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="p-6 bg-slate-50 text-xs text-slate-500 font-bold uppercase tracking-[0.2em] text-center border-t border-slate-200">
+            Gildi sýnd í milljónum króna (m.kr.) nema hlutföll
+          </div>
+        </div>
+
+        {/* Samantekt / Textabox neðst */}
+        <div className="mt-8 bg-blue-50 rounded-2xl border border-blue-200 p-8 shadow-md flex items-start gap-5">
+          <Info className="text-blue-700 flex-shrink-0 mt-1" size={32} />
+          <div>
+            <h4 className="text-blue-900 font-black uppercase tracking-widest text-sm mb-3">Samantekt á fjárflæði</h4>
+            <ul className="text-blue-950 font-semibold text-lg leading-relaxed list-disc pl-5 space-y-2 marker:text-blue-500">
+              <li>Vaxtaberandi skuldir / EBITDA í byrjun er 2,4x. Miðað við áætlað fjárstreymi verður skuldaþekjan komin niður í 1,5x innan 2 ára.</li>
+              <li>Áætlað handbært fé til greiðslu vaxta og afborgana á tímabilinu 2026 - 2030 er rúmlega 500 milljónir.</li>
+              <li>Fjárfestingar (CAPEX) á tímabilinu er áætlað 410 milljónir.</li>
+              <li>Fjárstreymi er stillt af m.v. FCCR 1,5x EBITDA þar sem tekið er tillit til handbærs fjár í byrjun sem er 60 milljónir.</li>
+              <li>Sjóðstreymi í félaginu er 50% hærra en áætlaðar afborganir og vextir - mögulegt að lækka fjárfestingar til að búa til meira handbært fé.</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+// Undirhluti fyrir KPI kort
+function MetricCard({ title, value, subtitle, icon }) {
+  return (
+    <div className="bg-blue-950 p-6 rounded-2xl shadow-xl border border-blue-900 flex items-start space-x-4 transition-transform hover:scale-[1.02]">
+      <div className="p-3 rounded-xl flex-shrink-0 bg-blue-900/50 border border-blue-800/50">
+        {icon}
+      </div>
+      <div>
+        <h4 className="text-blue-300 text-xs font-black uppercase tracking-widest">{title}</h4>
+        <div className="text-2xl font-black text-white mt-1">{value}</div>
+        <div className="text-blue-400 text-[10px] font-bold mt-1 uppercase leading-tight tracking-wider">{subtitle}</div>
+      </div>
+    </div>
+  );
+}
